@@ -1,0 +1,10 @@
+.zig-cache/
+zig-cache/
+zig-pkg/
+zig-out/
+zig-out/
+
+tools/
+
+# Death to .DS_Store
+.DS_Store
