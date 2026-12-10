@@ -42,16 +42,16 @@ if [[ -e "$sqsh" ]] || enroot list | grep -Fx "$name" >/dev/null; then
 fi
 
 if [[ ! -e "$repo_dir" ]]; then
-  git clone https://github.com/vllm-project/vllm.git "$repo_dir"
+  git clone --depth 1 --no-checkout https://github.com/vllm-project/vllm.git "$repo_dir"
 elif [[ ! -d "$repo_dir/.git" ]]; then
   echo "$repo_dir exists but is not a Git checkout" >&2
   exit 1
 fi
 repo_dir=$(cd "$repo_dir" && pwd -P)
 shared_dir=$(cd "$HOME/shared" && pwd -P)
-git -C "$repo_dir" fetch origin
+git -C "$repo_dir" fetch --depth 1 origin
 if ! git -C "$repo_dir" cat-file -e "$sha^{commit}" 2>/dev/null; then
-  git -C "$repo_dir" fetch origin "$sha"
+  git -C "$repo_dir" fetch --depth 1 origin "$sha"
 fi
 if git -C "$repo_dir" show-ref --verify --quiet "refs/heads/$branch"; then
   [[ "$(git -C "$repo_dir" rev-parse "$branch")" == "$sha" ]] || {
