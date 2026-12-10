@@ -7,12 +7,16 @@ set -euo pipefail
 # Run as your regular user; requires curl, python3, git, enroot and network access.
 
 for tool in curl python3 git enroot; do
-  command -v "$tool" >/dev/null || { echo "Missing required command: $tool" >&2; exit 1; }
+  command -v "$tool" >/dev/null || {
+    echo "Missing required command: $tool" >&2
+    exit 1
+  }
 done
 
 # Docker Hub returns tags in descending update order. Scan pages until a
 # SHA-pinned nightly tag is found; the mutable base-nightly tag is excluded.
-tag=$(python3 - <<'PY'
+tag=$(
+  python3 - <<'PY'
 import json, re, urllib.request
 url = 'https://hub.docker.com/v2/repositories/vllm/vllm-openai-rocm/tags?page_size=100&ordering=last_updated'
 while url:
@@ -34,7 +38,8 @@ repo_dir=${VLLM_SOURCE_DIR:-"$HOME/vllm"}
 mkdir -p "$output_dir" "$HOME/shared"
 output_dir=$(cd "$output_dir" && pwd -P)
 sqsh="$output_dir/$name.sqsh"
-
+# Enroot bind mounts need their destination directories to exist in the container.
+enroot start --mount "$repo_dir:/workspace/vllm:none:bind,rw" --mount "$shared_dir:/workspace/shared:none:bind,rw" "$name"
 # Never replace an existing container or squashfs silently.
 if [[ -e "$sqsh" ]] || enroot list | grep -Fx "$name" >/dev/null; then
   echo "Image or container $name already exists; remove it before rerunning." >&2
@@ -55,7 +60,8 @@ if ! git -C "$repo_dir" cat-file -e "$sha^{commit}" 2>/dev/null; then
 fi
 if git -C "$repo_dir" show-ref --verify --quiet "refs/heads/$branch"; then
   [[ "$(git -C "$repo_dir" rev-parse "$branch")" == "$sha" ]] || {
-    echo "Existing branch $branch does not point to $sha" >&2; exit 1;
+    echo "Existing branch $branch does not point to $sha" >&2
+    exit 1
   }
   git -C "$repo_dir" switch "$branch"
 else
